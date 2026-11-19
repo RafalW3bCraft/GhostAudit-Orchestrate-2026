@@ -29,3 +29,34 @@ branch=unknown
 repo_root=/mnt/hostname/hackerrank-orchestrate-october26
 worktree=main
 parent_agent=none
+## [2026-11-19T06:24:51Z] SESSION START
+
+tool=Copilot SDK in VS Code
+model=runtime model identifier not exposed
+Repo Root: /workspaces/GhostAudit-Orchestrate-2026
+Branch: main
+Worktree: main
+Parent Agent: none
+Language: py
+Time Remaining: not configured
+
+## [2026-11-19T06:26:39Z] Fix JSONL and NDJSON evidence ingestion
+
+User Prompt (verbatim, secrets redacted):
+hi analyze this issue and plan using flow analyze iterate plan verify and fix it throughtly Hi [@RafalW3bCraft](https://github.com/RafalW3bCraft) - EvidenceIndex._ingest accepts the .jsonl and .ndjson extensions but reads them with a single json.load on the whole file. A JSON Lines file with two or more records raises "Extra data", the except in _load turns that into a "failed to parse" warning, and none of the file observations reach the resource world. The affected resources then look absent or unobserved, so the planned deletion steps and status for those cases can be wrong while the run still finishes normally. Suggested fix: for .jsonl and .ndjson, parse each non-empty line with json.loads and wrap the resulting objects as {"records": [...]} (or handle each line like a collection) before calling the extractors.
+
+Agent Response Summary:
+Separated ordinary JSON parsing from JSONL/NDJSON ingestion; line-delimited files now parse nonblank records individually and feed them to the existing collection extractor. Added regression coverage for two records, blank lines, and both extensions, and documented the supported formats. The complete test suite passes.
+
+Actions:
+* edited code/ghostaudit/evidence.py, code/tests/test_agent.py, and code/README.md
+* ran python -m unittest tests.test_agent (from code/)
+* checked git diff --check and reviewed the changed files
+
+Context:
+tool=Copilot SDK in VS Code
+model=runtime model identifier not exposed
+branch=main
+repo_root=/workspaces/GhostAudit-Orchestrate-2026
+worktree=main
+parent_agent=none

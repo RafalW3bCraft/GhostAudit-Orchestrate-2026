@@ -557,7 +557,7 @@ class EvidenceIndex:
             self._emit(fid, obs, ts)
             if ts:
                 self.snapshots.append((fid, ts))
-        elif ext in (".json", ".jsonl", ".ndjson"):
+        elif ext == ".json":
             with open(path, encoding="utf-8", errors="replace") as fh:
                 data = json.load(fh)
             if isinstance(data, dict) and "service_exports" in data:
@@ -570,6 +570,20 @@ class EvidenceIndex:
                     self.snapshots.append((fid, ts))
             else:
                 self._emit(fid, obs_from_json_collection(data, ts, origin), ts)
+        elif ext in (".jsonl", ".ndjson"):
+            records = []
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                for line_no, line in enumerate(fh, 1):
+                    if not line.strip():
+                        continue
+                    try:
+                        records.append(json.loads(line))
+                    except json.JSONDecodeError as exc:
+                        raise ValueError(
+                            f"invalid JSON Lines record at line {line_no}: {exc.msg}"
+                        ) from exc
+            data = {"records": records}
+            self._emit(fid, obs_from_json_collection(data, ts, origin), ts)
         elif ext == ".csv":
             with open(path, encoding="utf-8-sig", newline="") as fh:
                 rows = list(csv.DictReader(fh))

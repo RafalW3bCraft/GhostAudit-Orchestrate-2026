@@ -2,6 +2,7 @@ import csv, json, os, re, shutil, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ghostaudit.agent import Agent
 from ghostaudit.common import read_csv
+from ghostaudit.evidence import EvidenceIndex
 from ghostaudit.schema import finalize, make_step, validate
 from evaluation.synthetic import build
 
@@ -78,6 +79,46 @@ class T(unittest.TestCase):
         _, res = run(self.d)
         ops = [(s["operation"], s["system_id"], s["resource_id"]) for s in res["case_005"][1]]
         self.assertIn(("REPORT_REMAINING_RECORD", "account_service", "account_003"), ops)
+
+    def test_jsonl_and_ndjson_ingest_multiple_records(self):
+        manifest_path = os.path.join(self.d, "evidence_files.csv")
+        with open(manifest_path, newline="", encoding="utf-8") as fh:
+            reader = csv.DictReader(fh)
+            fields = reader.fieldnames
+            manifest_rows = list(reader)
+
+        expected = set()
+        for ext in ("jsonl", "ndjson"):
+            file_id = f"evidence_{ext}"
+            relpath = f"evidence/records.{ext}"
+            records = [
+                {"resource_id": f"{ext}_profile", "system": "account_service",
+                 "email": "ana@example.com", "customer_reference": "user_01"},
+                {"resource_id": f"{ext}_search", "system": "search_service",
+                 "email": "ana@example.com", "customer_reference": "user_01"},
+            ]
+            with open(os.path.join(self.d, relpath), "w", encoding="utf-8") as fh:
+                fh.write(json.dumps(records[0]) + "\n\n")
+                fh.write(json.dumps(records[1]) + "\n")
+            manifest_rows.append({
+                "file_id": file_id,
+                "file_path": relpath,
+                "origin": "json_record_export",
+                "captured_at": "2026-02-10T12:00:00Z",
+            })
+            expected.update({("account_service", f"{ext}_profile"),
+                             ("search_service", f"{ext}_search")})
+
+        with open(manifest_path, "w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(manifest_rows)
+
+        index = EvidenceIndex(self.d)
+        self.assertTrue(expected.issubset(index.world.obs.keys()))
+        self.assertFalse(any("failed to parse evidence_jsonl" in warning or
+                             "failed to parse evidence_ndjson" in warning
+                             for warning in index.warnings))
 
     def test_tombstone_with_pii(self):
         _, res = run(self.d)

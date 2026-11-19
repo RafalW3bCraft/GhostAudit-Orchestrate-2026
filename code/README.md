@@ -32,7 +32,8 @@ unparsed in `evaluation/run_log.txt` (no tesseract in the sandbox).
    CONTENTS (`service=`, `data_store`, `origin_system`, table names), never from the file name:
    - SQL dumps (incl. `customer_data_*` generic stores with `record_json`, replica/primary tables);
    - JSON snapshot bundles (`snapshots[].data_store`), service resource exports (`service_exports`),
-     plain record collections (analytics reports, export jobs, security ledger);
+     plain JSON record collections and JSONL/NDJSON object-per-line collections (analytics reports,
+     export jobs, security ledger);
    - handover/lookup lists (`ts | system | resource | CATEGORY | RESULT | subject`);
    - kv observability and readback logs (incl. `<ts> {json}` syslog payloads), merging the subject
      tokens of a `*_started` line into its `*_completed` line via the trace id;
